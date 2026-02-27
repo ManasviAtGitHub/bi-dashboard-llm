@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Monday BI Agent</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap");
+
+      :root {
+        --bg: #0c0f14;
+        --panel: #121824;
+        --panel-2: #171e2b;
+        --text: #e6edf3;
+        --muted: #9aa4b2;
+        --accent: #f2c14e;
+        --accent-2: #2bb6a9;
+        --border: #1f2a3a;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Space Grotesk", system-ui, -apple-system, sans-serif;
+        color: var(--text);
+        background: radial-gradient(1200px 800px at 20% -10%, #24314a 0%, transparent 50%),
+          radial-gradient(1000px 700px at 100% 0%, #1d3b3d 0%, transparent 45%),
+          var(--bg);
+      }
+
+      .wrap {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 32px 20px 48px;
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 20px;
+        align-items: center;
+        margin-bottom: 24px;
+      }
+
+      .hero h1 {
+        font-size: 36px;
+        margin: 0 0 10px 0;
+        letter-spacing: -0.02em;
+      }
+
+      .hero p {
+        margin: 0;
+        color: var(--muted);
+      }
+
+      .pill {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: #1b2435;
+        color: var(--accent);
+        border: 1px solid var(--border);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-bottom: 12px;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 1.3fr 0.7fr;
+        gap: 20px;
+      }
+
+      .card {
+        background: linear-gradient(180deg, var(--panel) 0%, var(--panel-2) 100%);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+      }
+
+      .card h2 {
+        margin: 0 0 10px 0;
+        font-size: 18px;
+      }
+
+      .chat {
+        display: grid;
+        gap: 12px;
+      }
+
+      .messages {
+        display: grid;
+        gap: 12px;
+        max-height: 440px;
+        overflow: auto;
+        padding: 6px 2px;
+      }
+
+      .msg {
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+      }
+
+      .msg.user {
+        background: #101827;
+        margin-left: 40px;
+      }
+
+      .msg.assistant {
+        background: #0f141f;
+        margin-right: 40px;
+      }
+
+      .input-row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 10px;
+      }
+
+      textarea {
+        resize: vertical;
+        min-height: 70px;
+        max-height: 160px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        padding: 12px;
+        background: #0f141f;
+        color: var(--text);
+        font-family: inherit;
+        font-size: 14px;
+      }
+
+      button {
+        border: none;
+        border-radius: 10px;
+        padding: 10px 16px;
+        font-weight: 600;
+        background: var(--accent);
+        color: #0b0f14;
+        cursor: pointer;
+      }
+
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .answer {
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .answer ul {
+        padding-left: 18px;
+        margin: 8px 0 0 0;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+        margin-top: 10px;
+      }
+
+      thead th {
+        position: sticky;
+        top: 0;
+        background: #0f141f;
+        border-bottom: 1px solid var(--border);
+        text-align: left;
+        padding: 8px;
+      }
+
+      tbody td {
+        border-bottom: 1px solid var(--border);
+        padding: 8px;
+        color: var(--text);
+      }
+
+      tbody tr:nth-child(even) {
+        background: #0d1420;
+      }
+
+      .caveats {
+        margin-top: 10px;
+        padding: 10px;
+        border: 1px dashed var(--border);
+        border-radius: 10px;
+        background: #0b0f14;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .table-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+      }
+
+      .table-actions button {
+        background: #1b2435;
+        color: var(--text);
+        border: 1px solid var(--border);
+        padding: 6px 10px;
+        font-size: 12px;
+      }
+
+      .trace {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 12px;
+        color: #c9d4e3;
+        background: #0b0f14;
+        border: 1px dashed var(--border);
+        padding: 12px;
+        border-radius: 10px;
+        white-space: pre-wrap;
+      }
+
+      .logs {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 11px;
+        color: var(--muted);
+        background: #0b0f14;
+        border: 1px dashed var(--border);
+        padding: 10px;
+        border-radius: 10px;
+        white-space: pre-wrap;
+        margin-top: 12px;
+      }
+
+      .samples {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+      }
+
+      .sample {
+        border: 1px solid var(--border);
+        background: #0f141f;
+        color: var(--muted);
+        padding: 6px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        cursor: pointer;
+      }
+
+      @media (max-width: 960px) {
+        .hero,
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="hero">
+        <div>
+          <div class="pill">Live Monday.com BI Agent</div>
+          <h1>Founder-level answers, live data, visible traces.</h1>
+          <p>Ask about pipeline, sector performance, or receivables. Every question triggers live API calls.</p>
+        </div>
+        <div class="card">
+          <h2>What this does</h2>
+          <p class="answer">
+            Connects to two monday.com boards (Deals + Work Orders), cleans messy formats at query time, and
+            returns actionable insights with tool traces.
+          </p>
+        </div>
+      </div>
+
+      <div class="layout">
+        <div class="card chat">
+          <h2>Ask a question</h2>
+          <div class="input-row">
+            <textarea id="question" placeholder="e.g. How’s our pipeline looking this quarter?"></textarea>
+            <button id="askBtn">Ask</button>
+          </div>
+          <div class="samples">
+            <div class="sample">Pipeline by sector</div>
+            <div class="sample">Pipeline this quarter</div>
+            <div class="sample">Top 10 open deals</div>
+            <div class="sample">Billed vs receivable by sector</div>
+            <div class="sample">Sector performance across pipeline and work orders</div>
+          </div>
+          <div class="messages" id="messages"></div>
+        </div>
+
+        <div class="card">
+          <h2>Tool Trace</h2>
+          <div class="trace" id="trace">No calls yet.</div>
+          <div class="logs" id="logs">No filter logs.</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const askBtn = document.getElementById("askBtn");
+      const questionEl = document.getElementById("question");
+      const messagesEl = document.getElementById("messages");
+      const traceEl = document.getElementById("trace");
+      const logsEl = document.getElementById("logs");
+      const samples = document.querySelectorAll(".sample");
+      const sessionId = localStorage.getItem("session_id") || crypto.randomUUID();
+      localStorage.setItem("session_id", sessionId);
+
+      samples.forEach((s) => {
+        s.addEventListener("click", () => {
+          questionEl.value = s.textContent.trim();
+        });
+      });
+
+      function appendMessage(role, html) {
+        const div = document.createElement("div");
+        div.className = `msg ${role}`;
+        div.innerHTML = html;
+        messagesEl.appendChild(div);
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+
+      function rowsToCsv(columns, rows) {
+        const esc = (v) => {
+          const s = String(v ?? "");
+          return `"${s.replace(/"/g, '""')}"`;
+        };
+        const header = columns.map(esc).join(",");
+        const body = rows.map((r) => r.map(esc).join(",")).join("\n");
+        return `${header}\n${body}`;
+      }
+
+      async function askQuestion() {
+        const question = questionEl.value.trim();
+        if (!question) return;
+        askBtn.disabled = true;
+        questionEl.value = "";
+        appendMessage("user", question);
+        appendMessage("assistant", "Thinking...");
+        traceEl.textContent = "Running...";
+        logsEl.textContent = "Running filters...";
+
+        try {
+          const resp = await fetch("/api/query", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question, session_id: sessionId }),
+          });
+          const data = await resp.json();
+          if (!resp.ok) {
+            appendMessage("assistant", data.error || "Error");
+            traceEl.textContent = data.error || "Error";
+            logsEl.textContent = data.error || "Error";
+          } else {
+            const columns = data.columns || [];
+            const rows = data.rows || [];
+            const caveats = data.caveats || [];
+            const lines = data.lines || [];
+            const answer = data.answer || "";
+            let tableHtml = "";
+            if (columns.length && rows.length) {
+              const maxRows = 20;
+              const limitedRows = rows.slice(0, maxRows);
+              const head = `<thead><tr>${columns.map((c) => `<th>${c}</th>`).join("")}</tr></thead>`;
+              const body = `<tbody>${limitedRows
+                .map((r) => `<tr>${r.map((cell) => `<td>${cell}</td>`).join("")}</tr>`)
+                .join("")}</tbody>`;
+              const more = rows.length > maxRows ? `<div class="caveats">Showing ${maxRows} of ${rows.length} rows.</div>` : "";
+              const actions = `<div class="table-actions"><button type="button" class="export-btn">Export CSV</button></div>`;
+              tableHtml = `<table>${head}${body}</table>${actions}${more}`;
+            }
+            const caveatHtml = caveats.length
+              ? `<div class="caveats"><strong>Data quality</strong><ul>${caveats
+                  .map((c) => `<li>${c}</li>`)
+                  .join("")}</ul></div>`
+              : "";
+            const block = [
+              `<strong>${data.title}</strong>`,
+              answer ? `<p>${answer}</p>` : "",
+              tableHtml,
+              caveatHtml,
+              lines.length ? `<ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul>` : "",
+            ].join("");
+            appendMessage("assistant", block);
+            traceEl.textContent = (data.trace || []).join("\n");
+            logsEl.textContent = (data.logs || []).join("\n") || "No filter logs.";
+
+            // hook export
+            const exportBtns = messagesEl.querySelectorAll(".export-btn");
+            const exportBtn = exportBtns.length ? exportBtns[exportBtns.length - 1] : null;
+            if (exportBtn && columns.length && rows.length) {
+              exportBtn.addEventListener("click", (e) => {
+                e.preventDefault();
+                const csv = rowsToCsv(columns, rows);
+                const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "analysis.csv";
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+              });
+            }
+          }
+        } catch (err) {
+          appendMessage("assistant", "Request failed.");
+          traceEl.textContent = String(err);
+          logsEl.textContent = String(err);
+        } finally {
+          askBtn.disabled = false;
+        }
+      }
+
+      askBtn.addEventListener("click", askQuestion);
+    </script>
+  </body>
+</html>

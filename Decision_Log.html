@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Decision Log - Monday.com BI Agent</title>
+  <style>
+    :root {
+      --text: #111;
+      --muted: #555;
+      --border: #ddd;
+    }
+    body {
+      font-family: "Times New Roman", Times, serif;
+      color: var(--text);
+      margin: 32px auto;
+      max-width: 800px;
+      line-height: 1.45;
+    }
+    h1, h2 {
+      margin: 0 0 10px 0;
+    }
+    h1 {
+      font-size: 24px;
+    }
+    h2 {
+      font-size: 18px;
+      margin-top: 18px;
+    }
+    p {
+      margin: 8px 0;
+    }
+    ul {
+      margin: 6px 0 6px 18px;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 13px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    .label {
+      font-weight: bold;
+    }
+    .diagram {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 12px;
+      background: #f7f7f7;
+      border: 1px solid var(--border);
+      padding: 10px;
+      white-space: pre;
+    }
+  </style>
+</head>
+<body>
+  <h1>Decision Log - Monday.com BI Agent</h1>
+  <h2>1. Architecture Overview</h2>
+  <p>
+    The system is a live BI agent with three layers: interface, orchestration, and data/analysis.
+    The UI captures user intent and shows tool traces. The API layer routes intent, manages session
+    state, and decides whether to clarify or analyze. The data/analysis layer fetches live Monday.com
+    data, normalizes it, generates quality reports, and uses an LLM analyst to produce structured
+    outputs (summary, table, caveats). This separation keeps the agent responsive, explainable, and
+    compatible with changing dashboard data.
+  </p>
+
+  <div class="diagram">
+User
+  |
+  v
+Chat UI (web/index.html)
+  |
+  v
+HTTP API (web/server.py)
+  |
+  +--> LLM Router (OpenAI) -> route_type + plan/boards
+  |
+  +--> Monday.com GraphQL (live data fetch)
+  |
+  +--> Normalizer + Quality Report
+  |
+  +--> LLM Analyst (OpenAI) -> summary + table + caveats
+  |
+  v
+Response (chat + table + trace + logs)
+  </div>
+
+  <h2>2. Why This Works</h2>
+  <p>
+    The agent uses live Monday.com data at query time, so results reflect the current
+    dashboard state. It handles messy data by normalizing formats and generating a
+    quality report, which is surfaced as user caveats. The routing and analyst stages
+    allow ad-hoc questions without hardcoding, while tool traces provide transparency.
+  </p>
+
+  <h2>3. Tech Stack Decisions</h2>
+  <ul>
+    <li>Python (standard library HTTP) to avoid dependency setup overhead.</li>
+    <li>OpenAI Responses API for routing + analysis + summarization.</li>
+    <li>Minimal HTTP server for a no-setup hosted prototype.</li>
+  </ul>
+
+  <h2>4. Live Data Requirement</h2>
+  <p>
+    Every query triggers live Monday.com GraphQL calls at query time. No caching of
+    business data; only column schema is cached to improve routing clarity.
+  </p>
+
+  <h2>5. Data Normalization and Quality Reporting</h2>
+  <ul>
+    <li>Dates: Excel serials converted to ISO dates when detected.</li>
+    <li>Numbers: stripped of commas and non-numeric chars; blanks to null.</li>
+    <li>Status/text: lower-cased normalization for analysis.</li>
+  </ul>
+  <p>
+    A quality report is generated per board (missing values per column). These caveats
+    are injected into the analyst prompt and displayed to users.
+  </p>
+
+  <h2>6. Handling Ambiguity</h2>
+  <p>
+    The router can return "clarify" when a question is ambiguous (e.g., time ranges like
+    "this quarter"). The system stores a pending_action in session state (tied to session_id).
+    The next user reply is treated as the clarification text and appended to the original
+    question (e.g., "Q1 2026"), then the analysis runs with the clarified scope.
+  </p>
+
+  <h2>7. Cross-Board Analysis</h2>
+  <p>
+    The router can return a multi-step plan when a query needs both boards. The agent
+    fetches both datasets and the LLM analyst produces integrated insights (pipeline plus
+    execution/receivables).
+  </p>
+
+  <h2>8. UI and Transparency</h2>
+  <ul>
+    <li>Chat UI with tool-trace panel for transparency.</li>
+    <li>Structured output rendered as tables with CSV export.</li>
+    <li>Filter logs and data caveats shown separately.</li>
+  </ul>
+
+  <h2>9. Tradeoffs and Limitations</h2>
+  <ul>
+    <li>LLM analysis uses truncated rows for safety/performance.</li>
+    <li>In-memory session state (no persistent storage).</li>
+    <li>Routing heuristics for schema vs analytical questions.</li>
+  </ul>
+
+  <h2>10. With More Time</h2>
+  <ul>
+    <li>Persist session memory and analytics logs.</li>
+    <li>Add dashboard-level visualizations (charts).</li>
+    <li>Implement deterministic aggregations for key KPIs.</li>
+  </ul>
+</body>
+</html>
